@@ -1,0 +1,75 @@
+name: documentation
+
+on:
+  push:
+    branches:
+      - main
+
+# Official GitHub Pages deployment (no Jekyll, no gh-pages branch):
+# build the MkDocs site, upload it as a Pages artifact, then deploy it.
+# Requires repo Settings → Pages → Source = "GitHub Actions".
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: 3.x
+
+      - run: echo "cache_id=$(date --utc '+%V')" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          key: mkdocs-material-${{ env.cache_id }}
+          path: .cache
+          restore-keys: |
+            mkdocs-material-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          # Install ADR with the mcp extra so every submodule imports during API generation.
+          python -m pip install ".[mcp]"
+
+          python -m pip install \
+            "mkdocs==1.5.3" \
+            "mkdocs-material==9.5.9" \
+            "mkdocstrings[python]>=0.26.1" \
+            "mkdocs-gen-files==0.5.0" \
+            "mkdocs-literate-nav==0.6.1" \
+            "mkdocs-section-index==0.3.8" \
+            mkdocs-glightbox \
+            mkdocs-material-extensions \
+            mkdocs-minify-plugin \
+            black
+
+      - name: Build site
+        run: mkdocs build --strict
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
