@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MkDocs build output
+site/
+
+# demos
+literature-problems/
+examples/demo
+examples/antmaze-offline-rl
